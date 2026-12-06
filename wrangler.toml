@@ -1,0 +1,30 @@
+name = "wirebird"
+main = "worker/index.js"
+compatibility_date = "2026-11-01"
+
+[assets]
+directory = "./dist"
+binding = "ASSETS"
+not_found_handling = "single-page-application"
+run_worker_first = ["/api/*"]
+
+[vars]
+# Hours a cached copy of the listings is served before RentCast is asked again.
+# 48 keeps sale + rent near 30 upstream requests a month, inside the free plan's 50.
+CACHE_HOURS = "48"
+# Pages of 500 listings per mode. Each page is one billed RentCast request.
+MAX_PAGES = "1"
+ALLOWED_ORIGINS = "*"
+
+# Optional stores. Create each, paste the id it prints, then uncomment.
+#   npx wrangler kv namespace create CACHE
+#   npx wrangler kv namespace create SIGNUPS
+# [[kv_namespaces]]
+# binding = "CACHE"
+# id = "PASTE_ID_HERE"
+# [[kv_namespaces]]
+# binding = "SIGNUPS"
+# id = "PASTE_ID_HERE"
+
+# The RentCast key is a secret, never a var:
+#   npx wrangler secret put RENTCAST_API_KEY
