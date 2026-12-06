@@ -370,6 +370,8 @@ export default function Report() {
     const [place, setPlace] = useState<Place>(EXAMPLE)
     const [ready, setReady] = useState(false)
     const [copied, setCopied] = useState(false)
+    const [open, setOpen] = useState(false)
+    const [facts, setFacts] = useState<any>(null)
 
     useEffect(() => {
         try {
@@ -385,6 +387,12 @@ export default function Report() {
         } catch (e) {}
         setReady(true)
     }, [])
+    useEffect(() => {
+        if (!open) return
+        const onKey = (ev: KeyboardEvent) => { if (ev.key === "Escape") setOpen(false) }
+        window.addEventListener("keydown", onKey)
+        return () => window.removeEventListener("keydown", onKey)
+    }, [open])
 
     const city = useCityData(place.lat, place.lon)
     const l = place.listing
@@ -400,6 +408,14 @@ export default function Report() {
         ["Permits issued, 180 days", city.recent ? String(city.recent.length) : wait],
         ["Active building permits, quarter mile", city.building === null ? wait : String(city.building)],
     ]
+    const quick: [string, string, string][] = []
+    if (l) quick.push([l.mode === "rent" ? "Rent" : "Price", "$" + Number(l.price).toLocaleString("en-US") + (l.mode === "rent" ? " / mo" : ""), sampleListing ? "Sample listing" : "RentCast"])
+    if (l) quick.push(["Home", l.beds + " bd · " + l.baths + " ba" + (l.sqft ? " · " + Number(l.sqft).toLocaleString("en-US") + " sq ft" : ""), sampleListing ? "Sample listing" : "RentCast"])
+    if (facts) quick.push(["Building outline", Math.round(facts.area * 10.7639).toLocaleString("en-US") + " sq ft", "Mapped footprint"])
+    if (facts) quick.push(["Height", Math.round(facts.h * 3.28084) + " ft to eaves", facts.recorded ? "Recorded" : "Assumed, one story"])
+    quick.push(["Zoning", rows[0][1], "City of San José"])
+    quick.push(["Under review nearby", rows[2][1] + (city.open ? " applications" : ""), "City of San José"])
+
     function copy() {
         try {
             navigator.clipboard.writeText(window.location.href).then(() => {
@@ -408,67 +424,67 @@ export default function Report() {
             })
         } catch (e) {}
     }
+    const header = (
+        <div className="rp-head">
+            <div style={{ minWidth: 0 }}>
+                <div className="over">{place.kind === "example" ? "Example location" : place.kind === "listing" ? (l.mode === "rent" ? "For rent" : "For sale") + (sampleListing ? " · sample listing" : "") : "Location report"}</div>
+                <h1 className="rp-title">{words.slice(0, -1).join(" ")} <span className="em">{words[words.length - 1]}.</span></h1>
+                <p style={{ margin: "6px 0 0", fontSize: 17, color: "var(--text-2)" }}>{place.sub}</p>
+            </div>
+            <div className="rp-actions noprint">
+                <a className="btn" href="#/">New search</a>
+                <button type="button" className="btn btn-dark" aria-expanded={open} onClick={() => setOpen(true)}>Summary</button>
+            </div>
+            <dl className="rp-quick">
+                {quick.map((q) => (
+                    <div key={q[0]}><dt>{q[0]}</dt><dd>{q[1]}</dd><div className="cap">{q[2]}</div></div>
+                ))}
+            </dl>
+        </div>
+    )
 
     return (
-        <main className="wrap rp">
-            <div className="noprint" role="note" style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 12, padding: "14px 20px", borderRadius: 20, background: "var(--muted)" }}>
-                <span className="pill" style={{ background: "var(--lime)", borderColor: "var(--lime)", color: "var(--ink)", fontWeight: 500 }}>{place.kind === "example" ? "Example location" : sampleListing ? "Sample listing" : "Live data"}</span>
-                <span style={{ flex: "1 1 320px", fontSize: 14, color: "var(--text-2)" }}>
-                    {place.kind === "example"
-                        ? "No address chosen, so this report uses a public park downtown as an example. City records and places below are live."
-                        : sampleListing
-                          ? "This listing is a demonstration and its pin is approximate. The city records and places below are live for the pin's location."
-                          : "City records and places below are live for this location. Sections not yet connected are listed, never filled with placeholders."}
-                </span>
-                <a className="btn" href="#/" style={{ height: 38, fontSize: 14 }}>Search another address</a>
+        <main className="rp">
+            <div className="rp-wide">
+                {ready && <HomeModel key={"m" + place.lat + "," + place.lon} lat={place.lat} lon={place.lon} header={header} onFacts={setFacts} />}
+            </div>
+            <div className="wrap rp-main" style={{ marginTop: 56 }}>
+                {place.kind !== "address" && (
+                    <p className="cap" role="note" style={{ margin: 0 }}>
+                        {place.kind === "example" ? "No address was chosen, so this page uses a point in downtown San Jose as an example. Everything shown for it is live." : sampleListing ? "This listing is a demonstration and its pin is approximate. The model, city records and places are live for the pin's location." : ""}
+                    </p>
+                )}
+                {ready && <NeighborhoodMap key={place.lat + "," + place.lon} lat={place.lat} lon={place.lon} />}
+                {ready && <CityRecord city={city} />}
+                <details className="rp-more">
+                    <summary>What is not connected yet</summary>
+                    <ul className="list" style={{ marginTop: 14 }}>
+                        {["Assigned schools and boundaries", "Flood, fire and seismic layers", "Transit routes and schedules", "Flight path and road noise", "Reported crime", "Property value history", "HOA documents"].map((s) => (
+                            <li key={s} style={{ display: "flex", gap: 10 }}><span className="dot dot-off" style={{ marginTop: 5 }} aria-hidden="true" /><span>{s}</span></li>
+                        ))}
+                    </ul>
+                </details>
             </div>
 
-            <div className="rp-grid">
-                <div className="rp-main">
-                    <section className="card" aria-label="Location">
-                        <div className="over">{place.kind === "listing" ? (l.mode === "rent" ? "For rent" : "For sale") + (sampleListing ? " · sample" : " · listing data from RentCast") : "Location report"}</div>
-                        <h1 className="h2" style={{ marginTop: 14 }}>{words.slice(0, -1).join(" ")} <span className="em">{words[words.length - 1]}.</span></h1>
-                        <p className="lede" style={{ marginTop: 10 }}>{place.sub}</p>
-                        {l && (
-                            <p style={{ margin: "18px 0 0", fontSize: 17 }}>
-                                <strong style={{ fontWeight: 500 }}>{"$" + Number(l.price).toLocaleString("en-US")}{l.mode === "rent" ? " a month" : ""}</strong>
-                                <span style={{ color: "var(--text-2)" }}>{" · " + l.beds + " bd · " + l.baths + " ba" + (l.sqft ? " · " + Number(l.sqft).toLocaleString("en-US") + " sq ft" : "") + " · " + l.type}</span>
-                            </p>
-                        )}
-                    </section>
-                    {ready && <HomeModel key={"m" + place.lat + "," + place.lon} lat={place.lat} lon={place.lon} />}
-                    {ready && <CityRecord city={city} />}
-                    {ready && <NeighborhoodMap key={place.lat + "," + place.lon} lat={place.lat} lon={place.lon} />}
+            {open && <div className="rp-scrim noprint" onClick={() => setOpen(false)} />}
+            <aside className={"rp-drawer dark" + (open ? " on" : "")} aria-label="Report summary" aria-hidden={!open}>
+                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+                    <div className="over">Live for this location</div>
+                    <button type="button" className="hm-btn noprint" aria-label="Close summary" tabIndex={open ? 0 : -1} onClick={() => setOpen(false)}>×</button>
                 </div>
-
-                <aside className="rp-side" aria-label="Report summary">
-                    <div className="card dark">
-                        <div className="over">Live for this location</div>
-                        <div className="em" style={{ fontSize: 30, lineHeight: 1.05, marginTop: 14 }}>City records</div>
-                        <div style={{ marginTop: 16 }}>
-                            {rows.map((r) => (
-                                <div key={r[0]} className="rp-row">
-                                    <span style={{ color: "var(--on-brand-muted)" }}>{r[0]}</span>
-                                    <span style={{ fontWeight: 500, textAlign: "right" }}>{r[1]}</span>
-                                </div>
-                            ))}
-                        </div>
-                        <div className="line">
-                            <div className="over">Not connected yet</div>
-                            <ul className="list">
-                                {["Assigned schools and boundaries", "Flood, fire and seismic layers", "Transit routes and schedules", "Flight path and road noise", "Reported crime", "Property value history", "HOA documents"].map((s) => (
-                                    <li key={s} style={{ display: "flex", gap: 10 }}><span className="dot dot-off" style={{ marginTop: 5 }} aria-hidden="true" /><span>{s}</span></li>
-                                ))}
-                            </ul>
-                        </div>
-                        <div className="noprint" style={{ display: "flex", flexDirection: "column", gap: 10, marginTop: 24 }}>
-                            <button type="button" className="btn btn-lime" onClick={() => { try { window.print() } catch (e) {} }}>Print or save as PDF</button>
-                            <button type="button" className="btn" onClick={copy}>{copied ? "Link copied" : "Copy link to this page"}</button>
-                            <a className="btn" href="#/contact">Join the early list</a>
-                        </div>
-                    </div>
-                </aside>
-            </div>
+                <div className="em" style={{ fontSize: 30, lineHeight: 1.05, marginTop: 10 }}>City records</div>
+                <div style={{ marginTop: 16 }}>
+                    {rows.map((r) => (
+                        <div key={r[0]} className="rp-row"><span style={{ color: "var(--on-brand-muted)" }}>{r[0]}</span><span style={{ fontWeight: 500, textAlign: "right" }}>{r[1]}</span></div>
+                    ))}
+                </div>
+                <p className="cap" style={{ margin: "16px 0 0" }}>Source: City of San José Planning GIS. Full records are further down the page.</p>
+                <div className="noprint" style={{ display: "flex", flexDirection: "column", gap: 10, marginTop: 24 }}>
+                    <button type="button" className="btn btn-lime" tabIndex={open ? 0 : -1} onClick={() => { try { window.print() } catch (e) {} }}>Print or save as PDF</button>
+                    <button type="button" className="btn" tabIndex={open ? 0 : -1} onClick={copy}>{copied ? "Link copied" : "Copy link to this page"}</button>
+                    <a className="btn" href="#/contact" tabIndex={open ? 0 : -1}>Join the early list</a>
+                </div>
+            </aside>
         </main>
     )
 }
