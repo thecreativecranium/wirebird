@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react"
 import { loadMapLibre, MAP_STYLE, milesBetween } from "./maplibre"
+import HomeModel from "./HomeModel"
 
 type Place = { kind: "address" | "listing" | "example"; label: string; sub: string; lat: number; lon: number; listing?: any }
 const EXAMPLE: Place = { kind: "example", label: "St James Park", sub: "Downtown San Jose, CA", lat: 37.3392, lon: -121.8906 }
@@ -435,6 +436,7 @@ export default function Report() {
                             </p>
                         )}
                     </section>
+                    {ready && <HomeModel key={"m" + place.lat + "," + place.lon} lat={place.lat} lon={place.lon} />}
                     {ready && <CityRecord city={city} />}
                     {ready && <NeighborhoodMap key={place.lat + "," + place.lon} lat={place.lat} lon={place.lon} />}
                 </div>

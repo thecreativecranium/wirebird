@@ -6,11 +6,15 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
-    "test": "node test/listings.test.mjs && node test/site.test.mjs",
+    "test": "node test/listings.test.mjs && node test/site.test.mjs && node test/sun.test.mjs",
     "preview": "wrangler dev",
     "deploy": "npm run build && wrangler deploy"
   },
-  "dependencies": { "react": "^18.3.1", "react-dom": "^18.3.1" },
+  "dependencies": {
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1",
+    "three": "^0.170.0"
+  },
   "devDependencies": {
     "@types/react": "^18.3.12",
     "@types/react-dom": "^18.3.1",
